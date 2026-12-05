@@ -1,6 +1,6 @@
 # WebScreenSaver 网页屏保
 
-把偏好的网页、图片 API、视频 API 变成安卓电视屏保或动态壁纸。
+将你偏好的网页、图片 API、视频 API 变成安卓电视屏保或动态壁纸。
 
 > Turn your favorite webpage, image API or video API into an Android TV screensaver or live wallpaper.
 
