@@ -26,20 +26,6 @@
 
 提示：如果切换壁纸后桌面没有变化，可以先换成其他动态壁纸，再换回来。
 
-## 构建
-
-需要 JDK 21、Android SDK（API 34）、Gradle 8.7：
-
-```sh
-./build.sh
-```
-
-`build.sh` 会生成 debug APK。也可以直接用 Gradle：`gradle assembleDebug`。
-
-## 参与贡献
-
-欢迎提 Issue 和 Pull Request。Fork 后修改，提交 PR 即可。
-
 ## 开源协议
 
 [MIT License](LICENSE)
