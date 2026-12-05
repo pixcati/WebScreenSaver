@@ -18,11 +18,7 @@
 
 ## 安装
 
-从 [Releases](https://github.com/pixcati/WebScreenSaver/releases) 下载最新版 APK（`WebScreenSaver-<版本>-debug.apk`），安装后：
-
-1. 添加条目：填网址或图片 / 视频 API 地址，选类型
-2. 点「屏保」或「壁纸」设为对应通道
-3. 屏保：在系统「设置 → 屏保」里选择 WebScreenSaver；壁纸：用「打开壁纸选择器」或系统动态壁纸入口选择
+从 [Releases](https://github.com/pixcati/WebScreenSaver/releases) 下载最新版 APK。
 
 提示：如果切换壁纸后桌面没有变化，可以先换成其他动态壁纸，再换回来。
 
