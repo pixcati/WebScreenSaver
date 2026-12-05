@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary_button_bg">#3A3D46</color>
+    <color name="toolbar_bg">#000000</color>
+    <color name="toolbar_text">#FFFFFF</color>
+    <color name="toggle_selected_bg">#424242</color>
+    <color name="toggle_selected_text">#FFFFFF</color>
+</resources>

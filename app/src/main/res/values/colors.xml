@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#2F7DE1</color>
+    <color name="white">#FFFFFF</color>
+    <color name="primary_button_bg">#2F7DE1</color>
+    <color name="toolbar_bg">#FFFFFF</color>
+    <color name="toolbar_text">#2F7DE1</color>
+    <color name="toggle_selected_bg">#E0E0E0</color>
+    <color name="toggle_selected_text">#000000</color>
+</resources>

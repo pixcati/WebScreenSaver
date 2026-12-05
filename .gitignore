@@ -1,0 +1,18 @@
+# Gradle / Android build outputs
+.gradle/
+app/build/
+build/
+
+# Binaries
+*.apk
+*.aab
+
+# Local config (machine-specific SDK path, signing)
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# Local delivery artifacts (APKs and notes, not part of the repo)
+output/
