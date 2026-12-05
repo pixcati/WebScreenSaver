@@ -1,6 +1,7 @@
 package cn.pixcat.webscreensaver
 
 import org.json.JSONObject
+import org.json.JSONException
 
 enum class EntryType { WEB, IMAGE, VIDEO }
 enum class ImageMode { SINGLE, SLIDESHOW }
@@ -35,6 +36,9 @@ data class Entry(
     }
 
     companion object {
+        private fun requiredString(o: JSONObject, key: String): String =
+            o.get(key) as? String ?: throw JSONException("Expected string for $key")
+
         fun fromJson(o: JSONObject): Entry {
             val type = try {
                 EntryType.valueOf(o.optString("type", "WEB"))
@@ -57,9 +61,9 @@ data class Entry(
                 VideoMode.LOOP
             }
             return Entry(
-                id = o.getString("id"),
-                name = o.getString("name"),
-                url = o.getString("url"),
+                id = requiredString(o, "id"),
+                name = requiredString(o, "name"),
+                url = requiredString(o, "url"),
                 type = type,
                 imageMode = imageMode,
                 imageIntervalSec = o.optInt("imageIntervalSec", 10),

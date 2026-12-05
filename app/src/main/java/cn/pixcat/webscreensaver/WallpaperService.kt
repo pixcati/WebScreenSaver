@@ -31,6 +31,14 @@ class WebWallpaperService : WallpaperService() {
         private var incomingBitmap: Bitmap? = null
         private var fadeStep = 0
         private var fetchToken = 0
+        private var imageLoading = false
+        private var imageRetryDelay = 1000L
+        private val imageRetryRunnable = Runnable {
+            val e = entry
+            if (visible && surfaceReady && e?.type == EntryType.IMAGE) {
+                fetchImage(e, first = bitmap == null)
+            }
+        }
 
         private var videoPlayer: VideoPlayer? = null
         private var webView: WebView? = null
@@ -136,6 +144,9 @@ class WebWallpaperService : WallpaperService() {
                 }
                 EntryType.IMAGE -> {
                     drawCurrent()
+                    if (bitmap == null || (e.imageMode == ImageMode.SLIDESHOW && nextBitmap == null)) {
+                        fetchImage(e, first = bitmap == null)
+                    }
                     if (e.imageMode == ImageMode.SLIDESHOW) scheduleImageSwitch(e)
                 }
                 EntryType.VIDEO -> {
@@ -153,13 +164,18 @@ class WebWallpaperService : WallpaperService() {
             val e = entry ?: return
             when (e.type) {
                 EntryType.WEB -> handler.removeCallbacks(webDrawRunnable)
-                EntryType.IMAGE -> handler.removeCallbacks(imageSwitchRunnable)
+                EntryType.IMAGE -> {
+                    handler.removeCallbacks(imageSwitchRunnable)
+                    handler.removeCallbacks(imageRetryRunnable)
+                }
                 EntryType.VIDEO -> videoPlayer?.pause()
             }
         }
 
         private fun stopEntry() {
             fetchToken++
+            imageRetryDelay = 1000L
+            handler.removeCallbacks(imageRetryRunnable)
             handler.removeCallbacks(imageSwitchRunnable)
             handler.removeCallbacks(imageFadeRunnable)
             handler.removeCallbacks(webDrawRunnable)
@@ -246,42 +262,53 @@ class WebWallpaperService : WallpaperService() {
 
         private fun startImage(e: Entry) {
             fetchToken++
-            val token = fetchToken
-            val w = if (surfaceW > 0) surfaceW else 1920
-            val h = if (surfaceH > 0) surfaceH else 1080
-            Thread {
-                val bmp = MediaFetcher.fetchBitmap(e.url, w, h)
-                handler.post {
-                    if (token != fetchToken) {
-                        bmp?.recycle()
-                        return@post
-                    }
-                    if (bmp != null) {
-                        bitmap?.recycle()
-                        bitmap = bmp
-                        drawCurrent()
-                        if (e.imageMode == ImageMode.SLIDESHOW) {
-                            preloadNextImage(e)
-                            scheduleImageSwitch(e)
-                        }
-                    }
-                }
-            }.start()
+            imageRetryDelay = 1000L
+            handler.removeCallbacks(imageRetryRunnable)
+            fetchImage(e, first = true)
         }
 
-        private fun preloadNextImage(e: Entry) {
+        private fun preloadNextImage(e: Entry) = fetchImage(e, first = false)
+
+        private fun fetchImage(e: Entry, first: Boolean) {
+            if (!visible || !surfaceReady || imageLoading) return
+            handler.removeCallbacks(imageRetryRunnable)
+            imageLoading = true
             val token = fetchToken
             val w = if (surfaceW > 0) surfaceW else 1920
             val h = if (surfaceH > 0) surfaceH else 1080
             Thread {
                 val bmp = MediaFetcher.fetchBitmap(e.url, w, h)
                 handler.post {
+                    imageLoading = false
                     if (token != fetchToken) {
                         bmp?.recycle()
+                        if (visible && surfaceReady && entry?.type == EntryType.IMAGE) {
+                            handler.post(imageRetryRunnable)
+                        }
                         return@post
                     }
-                    nextBitmap?.recycle()
-                    nextBitmap = bmp
+                    if (bmp == null) {
+                        if (visible && surfaceReady) {
+                            handler.postDelayed(imageRetryRunnable, imageRetryDelay)
+                            imageRetryDelay = (imageRetryDelay * 2).coerceAtMost(60000L)
+                        }
+                        return@post
+                    }
+                    imageRetryDelay = 1000L
+                    if (first) {
+                        bitmap?.recycle()
+                        bitmap = bmp
+                        if (visible && surfaceReady) {
+                            drawCurrent()
+                            if (e.imageMode == ImageMode.SLIDESHOW) {
+                                preloadNextImage(e)
+                                scheduleImageSwitch(e)
+                            }
+                        }
+                    } else {
+                        nextBitmap?.recycle()
+                        nextBitmap = bmp
+                    }
                 }
             }.start()
         }
@@ -293,7 +320,7 @@ class WebWallpaperService : WallpaperService() {
 
         private fun switchImage() {
             val e = entry ?: return
-            if (e.type != EntryType.IMAGE || e.imageMode != ImageMode.SLIDESHOW) return
+            if (!visible || !surfaceReady || e.type != EntryType.IMAGE || e.imageMode != ImageMode.SLIDESHOW) return
             val nb = nextBitmap
             if (nb == null) {
                 handler.postDelayed(imageSwitchRunnable, 1000L)

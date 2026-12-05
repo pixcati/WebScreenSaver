@@ -1,6 +1,8 @@
 package cn.pixcat.webscreensaver
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -17,6 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -91,18 +94,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun openDreamSettings() {
         val intent = Intent(android.provider.Settings.ACTION_DREAM_SETTINGS)
-        if (intent.resolveActivity(packageManager) != null) {
+        try {
             startActivity(intent)
-        } else {
+        } catch (e: ActivityNotFoundException) {
             Toast.makeText(this, R.string.toast_no_dream_settings, Toast.LENGTH_LONG).show()
         }
     }
 
     private fun openWallpaperPicker() {
         val intent = Intent(Intent.ACTION_SET_WALLPAPER)
-        if (intent.resolveActivity(packageManager) != null) {
+        try {
             startActivity(intent)
-        } else {
+        } catch (e: ActivityNotFoundException) {
             Toast.makeText(this, R.string.toast_no_wallpaper_picker, Toast.LENGTH_LONG).show()
         }
     }
@@ -177,20 +180,27 @@ class MainActivity : AppCompatActivity() {
         videoIntervalLayout.visibility =
             if (videoModeGroup.checkedButtonId == R.id.btn_video_slideshow) View.VISIBLE else View.GONE
 
-        MaterialAlertDialogBuilder(this)
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(if (entry == null) R.string.dialog_add_title else R.string.dialog_edit_title)
             .setView(view)
-            .setPositiveButton(R.string.btn_ok) { _, _ ->
+            .setPositiveButton(R.string.btn_ok, null)
+            .setNegativeButton(R.string.btn_cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val name = nameEdit.text.toString().trim()
                 val url = urlEdit.text.toString().trim()
                 if (url.isEmpty()) {
-                    Toast.makeText(this, R.string.toast_url_empty, Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
+                    urlEdit.error = getString(R.string.toast_url_empty)
+                    return@setOnClickListener
                 }
-                if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                    Toast.makeText(this, R.string.toast_url_invalid, Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
+                val uri = Uri.parse(url)
+                if ((!uri.scheme.equals("http", ignoreCase = true) &&
+                        !uri.scheme.equals("https", ignoreCase = true)) || uri.host.isNullOrBlank()) {
+                    urlEdit.error = getString(R.string.toast_url_invalid)
+                    return@setOnClickListener
                 }
+                urlEdit.error = null
                 val displayName = name.ifEmpty { url }
                 val type = when (typeGroup.checkedButtonId) {
                     R.id.btn_type_image -> EntryType.IMAGE
@@ -244,9 +254,10 @@ class MainActivity : AppCompatActivity() {
                 EntryStore.saveEntries(this, entries)
                 adapter.update(entries)
                 refreshEmptyState(findViewById(R.id.text_empty))
+                dialog.dismiss()
             }
-            .setNegativeButton(R.string.btn_cancel, null)
-            .show()
+        }
+        dialog.show()
     }
 
     private fun showDeleteDialog(entry: Entry) {
@@ -343,6 +354,9 @@ class EntryAdapter(
         holder.wallpaperChip.setOnClickListener { onToggleWallpaper(entry) }
         holder.open.setIconResource(
             if (entry.type == EntryType.WEB) R.drawable.ic_open else R.drawable.ic_preview
+        )
+        holder.open.contentDescription = ctx.getString(
+            if (entry.type == EntryType.WEB) R.string.btn_open_config else R.string.btn_preview
         )
         holder.open.setOnClickListener { onOpen(entry) }
         holder.edit.setOnClickListener { onEdit(entry) }

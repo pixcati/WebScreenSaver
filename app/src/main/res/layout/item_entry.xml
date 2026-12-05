@@ -95,7 +95,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/chip_dream"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="48dp"
             android:checkable="true"
             android:text="@string/chip_dream"
             android:textSize="13sp"
@@ -108,7 +108,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/chip_wallpaper"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="48dp"
             android:layout_marginStart="6dp"
             android:checkable="true"
             android:text="@string/chip_wallpaper"

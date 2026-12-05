@@ -2,6 +2,7 @@ package cn.pixcat.webscreensaver
 
 import android.content.Context
 import org.json.JSONArray
+import org.json.JSONException
 
 object EntryStore {
     const val PREFS = "websaver"
@@ -39,16 +40,28 @@ object EntryStore {
     fun loadEntries(ctx: Context): MutableList<Entry> {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_ENTRIES, null)
-        if (raw.isNullOrEmpty()) {
+        if (raw == null) {
             val def = defaultEntries()
             saveEntries(ctx, def)
             return def
         }
         val list = mutableListOf<Entry>()
-        val arr = JSONArray(raw)
-        for (i in 0 until arr.length()) {
-            list.add(Entry.fromJson(arr.getJSONObject(i)))
+        val arr = try {
+            JSONArray(raw)
+        } catch (e: JSONException) {
+            // Keep damaged stored data intact for recovery.
+            return mutableListOf()
         }
+        var malformed = false
+        for (i in 0 until arr.length()) {
+            try {
+                list.add(Entry.fromJson(arr.getJSONObject(i)))
+            } catch (e: JSONException) {
+                malformed = true
+            }
+        }
+        // Existing migrations write back; never run them on a partial recovery.
+        if (malformed) return list
         if (list.size == 1 && list[0].id == "clock" && list[0].name == "专属时钟") {
             val def = defaultEntries()
             saveEntries(ctx, def)

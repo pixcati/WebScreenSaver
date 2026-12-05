@@ -10,6 +10,7 @@
     <string name="hint_list">点击「屏保」按钮，将当前条目作为屏保，「壁纸」按钮同理。一个条目可以同时作为屏保和壁纸；「打开配置」将跳转至当前条目的对应网页，可在网页中配置登录、调节设置等，这在一些将数据保存在浏览器本地的站点中会有所帮助。如果切换壁纸后桌面没有变化，可以先换成其他动态壁纸，再换回来。</string>
     <string name="hint_empty">还没有项目，点下面「添加项目」加一个吧。</string>
     <string name="btn_open_config">打开配置</string>
+    <string name="btn_preview">预览</string>
     <string name="btn_edit">编辑</string>
     <string name="btn_delete">删除</string>
     <string name="dialog_add_title">添加项目</string>
@@ -22,7 +23,7 @@
     <string name="btn_ok">确定</string>
     <string name="btn_cancel">取消</string>
     <string name="toast_url_empty">网址不能为空</string>
-    <string name="toast_url_invalid">网址不对，要以 http:// 或 https:// 开头</string>
+    <string name="toast_url_invalid">请输入包含主机地址的 http:// 或 https:// 网址</string>
     <string name="toast_cleared">浏览数据已清除</string>
     <string name="toast_deleted">已删除</string>
     <string name="toast_no_dream_settings">找不到系统屏保设置，请手动打开设置 → 屏保</string>

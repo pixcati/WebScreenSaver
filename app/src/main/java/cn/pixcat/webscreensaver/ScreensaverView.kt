@@ -39,6 +39,15 @@ class ScreensaverView @JvmOverloads constructor(
     private var frontBitmap: Bitmap? = null
     private var nextBitmap: Bitmap? = null
     private var nextReady = false
+    private var firstImageLoaded = false
+    private var imageLoading = false
+    private var imageRetryDelay = 1000L
+    private val imageRetryRunnable = Runnable {
+        val e = entry
+        if (!stopped && e?.type == EntryType.IMAGE) {
+            fetchImage(e, first = !firstImageLoaded)
+        }
+    }
     private var videoPlayer: VideoPlayer? = null
     private var videoSurface: Surface? = null
 
@@ -92,6 +101,9 @@ class ScreensaverView @JvmOverloads constructor(
         entry = e
         stopped = false
         fetchToken++
+        imageRetryDelay = 1000L
+        firstImageLoaded = false
+        handler.removeCallbacks(imageRetryRunnable)
         when (e.type) {
             EntryType.WEB -> startWeb(e)
             EntryType.IMAGE -> startImage(e)
@@ -104,6 +116,7 @@ class ScreensaverView @JvmOverloads constructor(
         fetchToken++
         handler.removeCallbacks(imageSwitchRunnable)
         handler.removeCallbacks(imageWaitRunnable)
+        handler.removeCallbacks(imageRetryRunnable)
         fetchThread?.interrupt()
         fetchThread = null
         videoPlayer?.stop()
@@ -154,47 +167,52 @@ class ScreensaverView @JvmOverloads constructor(
         fetchFirstImage(e)
     }
 
-    private fun fetchFirstImage(e: Entry) {
+    private fun fetchFirstImage(e: Entry) = fetchImage(e, first = true)
+
+    private fun preloadNext(e: Entry) = fetchImage(e, first = false)
+
+    private fun fetchImage(e: Entry, first: Boolean) {
+        if (stopped || imageLoading) return
+        handler.removeCallbacks(imageRetryRunnable)
+        imageLoading = true
         val token = fetchToken
         val w = if (width > 0) width else 1920
         val h = if (height > 0) height else 1080
         fetchThread = Thread {
             val bmp = MediaFetcher.fetchBitmap(e.url, w, h)
             handler.post {
+                imageLoading = false
+                fetchThread = null
                 if (stopped || token != fetchToken) {
                     bmp?.recycle()
+                    // A new session waits for the old request to finish before loading.
+                    if (!stopped && entry?.type == EntryType.IMAGE) {
+                        handler.post(imageRetryRunnable)
+                    }
                     return@post
                 }
                 if (bmp == null) {
-                    showError(context.getString(R.string.image_load_error))
+                    if (first) showError(context.getString(R.string.image_load_error))
+                    handler.postDelayed(imageRetryRunnable, imageRetryDelay)
+                    imageRetryDelay = (imageRetryDelay * 2).coerceAtMost(60000L)
                     return@post
                 }
-                showBitmap(bmp)
-                if (e.imageMode == ImageMode.SLIDESHOW) {
-                    preloadNext(e)
-                    scheduleImageSwitch(e)
+                imageRetryDelay = 1000L
+                errorView.visibility = View.GONE
+                if (first) {
+                    firstImageLoaded = true
+                    showBitmap(bmp)
+                    if (e.imageMode == ImageMode.SLIDESHOW) {
+                        preloadNext(e)
+                        scheduleImageSwitch(e)
+                    }
+                } else {
+                    nextBitmap?.recycle()
+                    nextBitmap = bmp
+                    nextReady = true
                 }
             }
         }.also { it.start() }
-    }
-
-    private fun preloadNext(e: Entry) {
-        val token = fetchToken
-        val w = if (width > 0) width else 1920
-        val h = if (height > 0) height else 1080
-        nextReady = false
-        Thread {
-            val bmp = MediaFetcher.fetchBitmap(e.url, w, h)
-            handler.post {
-                if (stopped || token != fetchToken) {
-                    bmp?.recycle()
-                    return@post
-                }
-                nextBitmap?.recycle()
-                nextBitmap = bmp
-                nextReady = bmp != null
-            }
-        }.start()
     }
 
     private fun scheduleImageSwitch(e: Entry) {
