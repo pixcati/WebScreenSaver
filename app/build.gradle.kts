@@ -11,8 +11,8 @@ android {
         applicationId = "cn.pixcat.webscreensaver"
         minSdk = 21
         targetSdk = 34
-        versionCode = 21
-        versionName = "2.17"
+        versionCode = 22
+        versionName = "2.18"
     }
 
     buildTypes {
